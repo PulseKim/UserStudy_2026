@@ -9,7 +9,10 @@ import pandas as pd
 ROOT=Path(__file__).parent; OUT=ROOT/"data"/"processed"; FIG=ROOT/"figures"
 plt.rcParams.update({"figure.dpi":150,"savefig.dpi":300,"axes.spines.top":False,"axes.spines.right":False})
 # Forced choice (A/B). "Neither" only appears for data collected before the No-preference option was removed.
-RESPONSE_ORDER=["Pure KIMODO","Moa-KIMODO","Neither"]
+# Method names stored in the data (trials.js) -> names used in the paper (Do As I Say, DAIS).
+DISPLAY_NAMES={"Pure KIMODO":"Base KIMODO","Moa-KIMODO":"DAIS-KIMODO"}
+TYPE_NAMES={"sequence":"Sequential","kinematic":"Spatial"}
+RESPONSE_ORDER=["Base KIMODO","DAIS-KIMODO","Neither"]
 RESPONSE_COLORS=["#635BFF","#00A6A6","#E879A9"]
 PLOT_BACKGROUND="#F3F0FA"
 def prefs(df, group):
@@ -18,8 +21,8 @@ def prefs(df, group):
     return result
 def plot(table,index,title,path,stacked=False):
     if table.empty: return
-    p=table.pivot(index=index,columns="preferred_method",values="proportion").fillna(0)
-    method_order=[method for method in ["Pure KIMODO","Moa-KIMODO"] if method in p.columns]
+    p=table.pivot(index=index,columns="preferred_method",values="proportion").fillna(0).rename(columns=DISPLAY_NAMES)
+    method_order=[method for method in ["Base KIMODO","DAIS-KIMODO"] if method in p.columns]
     if method_order: p=p.reindex(columns=method_order)
     if index == "trial_type": p=p.reindex([kind for kind in ["sequence","kinematic"] if kind in p.index])
     ax=p.plot.bar(stacked=stacked,figsize=(max(6,len(p)*.55),4.5),width=.8)
@@ -55,7 +58,7 @@ def response_summary(study, trial_type):
         "method1":"Pure KIMODO",
         "method2":"Moa-KIMODO",
         "none":"Neither"
-    })
+    }).replace(DISPLAY_NAMES)
     counts=choices.value_counts().reindex(RESPONSE_ORDER,fill_value=0)
     if counts.get("Neither",0)==0:
         counts=counts.drop("Neither")
@@ -67,7 +70,7 @@ def response_plot(summary, trial_type, path, show_title=False):
     fig,ax=plt.subplots(figsize=(6.4,4.6))
     bars=ax.bar(summary.response,summary.percentage,color=RESPONSE_COLORS[:len(summary)],width=.62)
     if show_title:
-        ax.set_title(f"Type: {trial_type.capitalize()}",fontsize=17,fontweight="bold",pad=16)
+        ax.set_title(f"Type: {TYPE_NAMES[trial_type]}",fontsize=17,fontweight="bold",pad=16)
     ax.set_xlabel("")
     ax.set_ylabel("Preference (%)",fontsize=15,labelpad=10)
     ax.set_ylim(0,100)
